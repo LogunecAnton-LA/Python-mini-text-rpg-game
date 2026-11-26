@@ -9,7 +9,7 @@ class Character:
             self.hp -= damage
             if self.hp < 0:
                 self.hp = 0
-            print(f"Enemy {self.nickname} took {damage} damage. \nHP left: {self.hp}")
+            print(f"{self.nickname} took {damage} damage. \nHP left: {self.hp}")
     def attack(self, enemy):
         damage = random.randint(self.weapon.min_damage, self.weapon.max_damage)
         print(f"\n{self.nickname} attacks {enemy.nickname} with {self.weapon.weapon_name}!")
@@ -36,14 +36,17 @@ class Battle:
             if self.enemy.is_alive():
                 self.enemy.attack(self.player)
         if self.player.is_alive():
+            self.player.gold += self.enemy.gold
+            self.enemy.gold = 0
             print(f"{self.player.nickname} killed the {self.enemy.nickname}!")
+            print(f"{self.player.nickname} took all the goblins gold!")
         else:
             print(f"{self.enemy.nickname} killed the {self.player.nickname}!")
 class Player(Character):
     def __init__(self, nickname, hp, weapon):
         super().__init__(nickname, hp, weapon)
         self.inventory = []
-        self.gold = 100
+        self.gold = 100  
     def add_item(self, item):
         self.inventory.append(item)
     def heal(self):
@@ -54,10 +57,14 @@ class Player(Character):
     def pay_items(self, item):
             self.gold -= item.price_potion
             self.add_item(item)
-class Enemy(Character):
+class Goblin(Character):
+    def __init__(self, nickname, hp, weapon):
+        super().__init__(nickname, hp, weapon)
+        self.gold = 15
     def steal_gold(self, player):
         number = random.randint(1, 100)
-        if number <= 25 and player.hp <= 60 and player.gold > 0:
+        if number <= 25 and player.hp <= 30 and player.gold > 0:
+            self.gold += min(5, player.gold)
             player.gold -= min(5, player.gold)
             print(f"{self.nickname} robbed gold from {player.nickname}")
     def attack(self, enemy):
@@ -71,15 +78,17 @@ class Tank(Player):
         damage = max(0, damage - 5)
         super().take_damage(damage)
 # Weapon
-sword = Weapon("Wooden sword", 5, 10)
-axe = Weapon("Axe", 10, 15)
+sword = Weapon("Wooden sword", 10, 15)
+axe = Weapon("Axe", 15, 20)
+bat = Weapon("Wooden bat", 12, 17)
 # Enemy
-player1 = Player("Niko", random.randint(75, 100), axe)
-player2 = Tank("Mr. Chest", random.randint(75, 100), sword)
+hero = Player("Niko", 50, axe)
+hero_tank = Tank("Mr. Chest", 65, sword)
+goblin_1 = Goblin("Goblin", 55, bat)
 # Heal
 heal_potion = Potion("Heal potion", 15)
 # Fight
-fight = Battle(player1, player2)
+fight = Battle(hero, goblin_1)
 # Menu
 def main_menu(player):
     while True:
@@ -114,3 +123,4 @@ def main_menu(player):
         else:
             print("Unknown choice") 
 fight.start()
+main_menu(hero)
