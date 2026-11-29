@@ -5,13 +5,14 @@ class Character:
         self.hp = hp
         self.max_hp = max_hp
         self.weapon = weapon
+        self.bonus_damage = 0
     def take_damage(self, damage):
             self.hp -= damage
             if self.hp < 0:
                 self.hp = 0
             print(f"{self.nickname} took {damage} damage. \nHP left: {self.hp}")
     def attack(self, enemy):
-        damage = random.randint(self.weapon.min_damage, self.weapon.max_damage)
+        damage = random.randint(self.weapon.min_damage, self.weapon.max_damage) + self.bonus_damage
         print(f"\n{self.nickname} attacks {enemy.nickname} with {self.weapon.weapon_name}!")
         enemy.take_damage(damage)
     def is_alive(self):
@@ -34,14 +35,15 @@ class Player(Character):
     def heal(self):
         if len(self.inventory) > 0:
             potion = self.inventory.pop(0)
+            old_hp = self.hp
             self.hp += potion.heal_amount
             if self.hp > self.max_hp:
-                potion.heal_amount = self.hp - self.max_hp
-                self.hp = self.max_hp 
-            print(f"{self.nickname} used {potion.potion_name} and healed for {potion.heal_amount} HP!")
+                self.hp = self.max_hp
+            healed = self.hp - old_hp
+            print(f"{self.nickname} used {potion.potion_name} and healed for {healed} HP!")
     def pay_items(self, item):
             self.gold -= item.price_potion
-            self.add_item(item)
+            self.inventory.append(item)
 class Goblin(Character):
     def __init__(self, nickname, hp, max_hp, weapon):
         super().__init__(nickname, hp, max_hp, weapon)
@@ -57,7 +59,9 @@ class Goblin(Character):
         super().attack(enemy)
         self.steal_gold(enemy)
 class Warrior(Player):
-       pass
+    def __init__(self, nickname, hp, max_hp, weapon):
+        super().__init__(nickname, hp, max_hp, weapon)
+        self.bonus_damage = 5
 class Tank(Player):
     def take_damage(self, damage):
         damage = max(0, damage - 5)
@@ -112,7 +116,7 @@ class Menu:
             print("\n\t\t\t\t--=Menu=--")
             print("\n1\t-\tPlay")
             print("2\t-\tShop")
-            print("3\t-\tBase player stats")
+            print("3\t-\tPlayer stats")
             print("4\t-\tExit")
             choice = input("\nChoose: ")
             if choice == "1":
@@ -143,14 +147,39 @@ class Menu:
 sword = Weapon("Wooden sword", 10, 15)
 axe = Weapon("Axe", 15, 20)
 bat = Weapon("Wooden bat", 12, 17)
-# Enemy
-hero = Player("Niko", 50, 50, axe)
-hero_tank = Tank("Mr. Chest", 65, 65, sword)
+# Hero
+hero_warrior = Warrior("Niko", 50, 50, axe)
+hero_tank = Warrior("Mr. Chest", 50, 50, sword)
+def show_player_stats(nickname, hp, weapon):
+        print("\nName of the player: ", nickname)
+        print("Hp of the player: ", hp)
+        print("Weapon of the player: ", weapon)
+# Monster
 goblin_1 = Goblin("Goblin", 55, 55, bat)
 goblin_2 = Goblin("Goblin", 55, 55, bat)
 goblin_3 = Goblin("Goblin", 55, 55, bat)
 # Heal
 heal_potion = Potion("Heal potion", 15)
 # Menu
-menu = Menu(hero)
+# Play
+def heros(hero1, hero2):
+    print("\n\t\t\t--=Heros=--")
+    print(f"\n1.\t-={hero1}=-")
+    show_player_stats(hero_warrior.nickname, hero_warrior.hp, hero_warrior.weapon.weapon_name)
+    print(f"\n2.\t-={hero2}=-")
+    show_player_stats(hero_tank.nickname, hero_tank.hp, hero_tank.weapon.weapon_name)
+heros(hero_warrior.nickname, hero_tank.nickname)
+choose_player = [hero_warrior, hero_tank]
+choose_n = input("\nChoose your character: ")
+while True:
+    if choose_n == "1":
+        choose_n = choose_player[0]
+        break
+    elif choose_n == "2":
+        choose_n = choose_player[1]
+        break
+    else:
+        print("Unknown choice")  
+input("Press enter to start the game: ")  
+menu = Menu(choose_n)
 menu.run()
