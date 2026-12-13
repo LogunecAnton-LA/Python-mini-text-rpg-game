@@ -6,7 +6,14 @@ class Character:
         self.max_hp = max_hp
         self.weapon = weapon
         self.bonus_damage = 0
+        self.armor = None
     def take_damage(self, damage):
+            if self.armor:
+                if self.armor.drbility():
+                    damage = self.armor.defence(damage)
+                else:
+                    self.armor = None
+                    print("Armor completely broken")
             self.hp -= damage
             if self.hp < 0:
                 self.hp = 0
@@ -14,19 +21,21 @@ class Character:
     def attack(self, enemy):
         damage = random.randint(self.weapon.min_damage, self.weapon.max_damage) + self.bonus_damage
         damage, is_crit = self.weapon.crit_damage(damage)
-        print(f"\n{self.nickname} attacks {enemy.nickname} with {self.weapon.weapon_name}!")
+        print(f"\n{self.nickname} attacks {enemy.nickname} with {self.weapon.name}!")
         if is_crit:
             print("Crit hit!")
         enemy.take_damage(damage)
     def is_alive(self): 
         return self.hp > 0
 class Weapon:
-    def __init__(self, weapon_name, min_damage, max_damage, critical_damage, crit_multiplier):
-        self.weapon_name = weapon_name
+    def __init__(self, name, min_damage, max_damage, critical_damage, crit_multiplier, price, description):
+        self.name = name
         self.min_damage = min_damage
         self.max_damage = max_damage
         self.critical_damage = critical_damage
         self.crit_multiplier = crit_multiplier
+        self.price = price
+        self.description = description
     def crit_damage(self, damage):
         number = random.randint(1, 100)
         is_crit = False
@@ -34,16 +43,37 @@ class Weapon:
             damage *= self.crit_multiplier
             is_crit = True
         return int(damage), is_crit
+class Armor:
+    def __init__(self, name, protection, durability, price, description):
+        self.name = name
+        self.protection = protection
+        self.durability = durability
+        self.price = price
+        self.description = description
+    def defence(self, damage):
+        damage -= self.protection
+        if damage < 0:
+            damage = 0
+            print("Attack completely neutralized")
+        return (damage)
+    def drbility(self):
+        self.durability -= min(random.randint(1, 2), self.durability)
+        if self.durability <= 0:
+            self.durability = 0
+            return False
+        else:
+            return True
 class Potion:
-    def __init__(self, potion_name, price_potion):
-        self.potion_name = potion_name
-        self.price_potion = price_potion
+    def __init__(self, name, price, description):
+        self.name = name
+        self.price = price
+        self.description = description
         self.heal_amount = random.randint(15, 20)
 class Player(Character):
     def __init__(self, nickname, hp, max_hp, weapon, player_class):
         super().__init__(nickname, hp, max_hp, weapon)
         self.inventory = []
-        self.gold = 100 
+        self.gold = 15 
         self.player_class = player_class
     def heal(self):
         if len(self.inventory) > 0:
@@ -53,12 +83,19 @@ class Player(Character):
             if self.hp > self.max_hp:
                 self.hp = self.max_hp
             healed = self.hp - old_hp
-            print(f"{self.nickname} used {potion.potion_name} and healed for {healed} HP!")
+            print(f"{self.nickname} used {potion.name} and healed for {healed} HP!")
         else:
             print("You don't have any heal potions!")
-    def pay_items(self, item):
-            self.gold -= item.price_potion
-            self.inventory.append(item)
+    def buy_items(self, item):
+            self.gold -= item.price
+            if isinstance(item, Potion):
+                self.inventory.append(item)
+            elif isinstance(item, Armor):
+                self.armor = item
+            elif isinstance(item, Weapon):
+                self.weapon = item
+            else:
+                print("Unknown item")
 class Goblin(Character):
     def __init__(self, nickname, hp, max_hp, weapon, level=1):
         super().__init__(nickname, hp, max_hp, weapon)
@@ -66,13 +103,12 @@ class Goblin(Character):
         self.hp = int(self.hp * multiplier)
         self.max_hp = int(self.max_hp * multiplier) 
         self.bonus_damage += int(weapon.min_damage * (level - 1) * 0.15)     
-        self.gold = 20
-        self.gold = int(self.gold * (level - 1) * 0.25)
+        self.gold = 10
+        self.gold += int(self.gold * (level - 1) * 0.25)
     def steal_gold(self, player):
         number = random.randint(1, 100)
         if number <= 25 and player.is_alive() and player.gold > 0 and player.hp > self.weapon.max_damage:
             g_stolen_gold = min(7, player.gold)
-            self.gold += g_stolen_gold
             player.gold -= g_stolen_gold
             print(f"{self.nickname} robbed {g_stolen_gold} gold from {player.nickname}")
     def attack(self, enemy):
@@ -111,7 +147,7 @@ class Battle:
             print(f"{self.player.nickname} took all of {self.enemy.nickname}'s gold({self.enemy.gold})!")
             self.enemy.gold = 0
         else:
-            number = random.randint(15, 25)
+            number = random.randint(20, 25)
             stolen_gold = min(self.player.gold, number)
             if stolen_gold == 0:
                 print(f"{self.enemy.nickname} didn't steal any gold because {self.player.nickname}'s purse is empty")
@@ -136,16 +172,133 @@ class Dungeon:
             fight.start()
             if not self.player.is_alive():
                 print(f"\n\t\t--=You dead from {enemy.nickname}")
+                self.player.hp = 1
+                self.spawn_mobs()
+                return False
+        else:
+            print(f"{self.player.nickname} killed all monster!")
+            print(f"{self.level} level cleared!")
+            self.level += 1
+            self.player.hp = self.player.max_hp
+            self.spawn_mobs()
+            return True
+class Shop:
+    def __init__(self, player):
+        self.player = player
+        self.restock_potions()
+        self.restock_armors()
+        self.restock_weapons()
+    def restock_potions(self):
+        self.potions = {
+                "Heal Potion": [Potion("heal potion", 15, "\nAbility:\tThe potion heal a player from 15 to 20 HP points"), Potion("heal potion", 15, "\nAbility:\tThe potion heal a player from 15 to 20 HP points")],
+        }       
+    def restock_armors(self):
+        self.armors = {
+            "Iron Chestplate": [Armor("iron chestplate", 5, 75, 200, "\nAbility:\tThe armor reduces incoming damage by 5")],
+        }
+    def restock_weapons(self):
+        self.weapons = {
+            "Knife": [Weapon("knife", 8, 10, 5, 1.05, 15, "\nAbility:\tNone")],
+            "Dagger": [Weapon("dagger", 12, 15, 7, 1.10, 100, "\nAbility:\tNone")],
+        }
+    def buy_items(self):
+        print("\n\t\t--=Shop=--")
+        while True:
+            shop_menu = {
+               f"\n{1}": "Potion=-",
+                    2: "Armor=-",
+                    3: "Weapon=-",
+                    4: "Leave from shop=-"
+            } 
+            for number, name in shop_menu.items():
+                print(f"{number}\t-\t{name}")
+            category = input("\nChoose a category: ")
+            # POTION
+            if category == "1":
+                names = list(self.potions.keys())
+                print("\n")
+                for idx, name in enumerate(names, start=1): 
+                    print(f"{idx}\t-\t--={name}=--")
+                indetify = input("\nIndetify the potion (input number): ")
+                if indetify == "1":
+                    potion_shelf = self.potions["Heal Potion"]
+                elif indetify == "2":
+                # NEW POTION
+                    print("Soon...")
+                    continue
+                else:
+                    print("Unknown choice")
+                    continue
+                category = potion_shelf
+            # ARMOR
+            elif category == "2":
+                names = list(self.armors.keys())
+                print("\n")
+                for idx, name in enumerate(names, start=1): 
+                    print(f"{idx}\t-\t--={name}=--")
+                indetify = input("\nIndetify the armor (input number): ")
+                if indetify == "1":
+                    armor_shelf = self.armors["Iron Chestplate"]
+                elif indetify == "2":
+                # NEW ARMOR
+                    print("Soon...")
+                    continue
+                else:
+                    print("Unknown choice")
+                    continue
+                category = armor_shelf
+            # WEAPON
+            elif category == "3":
+                names = list(self.weapons.keys())
+                print("\n")
+                for idx, name in enumerate(names, start=1): 
+                    print(f"{idx}\t-\t--={name}=--")
+                indetify = input("\nIndetify the weapon (input number): ")
+                if indetify == "1":
+                    weapons_shelf = self.weapons["Knife"]
+                elif indetify == "2":
+                    weapons_shelf = self.weapons["Dagger"]
+                elif indetify == "3":
+                # NEW WEAPON
+                    print("Soon...")
+                    continue
+                else:
+                    print("Unknown choice")
+                    continue
+                category = weapons_shelf
+            # LEAVE
+            elif category == "4":
                 break
-        print(f"{self.player.nickname} killed all monster!")
-        print(f"{self.level} level cleared!")
-        self.level += 1
-        self.player.hp = self.player.max_hp
-        self.spawn_mobs()
+            else:
+                print("Unknown choice")
+                continue 
+            # IF ITEM IN SHOP
+            if len(category) == 0:
+                print("Sold out!")
+            else:
+                # BUY THE ITEM
+                print(f"\nName of item: {category[0].name}\nPrice: {category[0].price}{category[0].description}")
+                while True:
+                    print("\nItem count:\t", len(category))
+                    print("\n1\t-\tBuy the item \n2\t-\tLeave to the shop")
+                    choice = input("\nChoose: ")
+                    if choice == "1":  
+                        if len(category) == 0:
+                            print("Sold out!")
+                            break 
+                        elif self.player.gold < category[0].price:
+                            print(f"{self.player.nickname} doesn't have enough money for {category[0].name}!")
+                        else:
+                            item = category.pop(0)
+                            self.player.buy_items(item)
+                            print(f"You bought one {item.name}!")
+                    elif choice == "2":
+                        break   
 class Menu:
     def __init__(self, player):
         self.player = player
         self.dungeon = Dungeon(self.player)
+        self.shop = Shop(self.player)
     def run(self):
         while True:
             print("\n\t\t\t\t--=Menu=--")
@@ -154,66 +307,54 @@ class Menu:
             print("3\t-\tPlayer stats")
             print("4\t-\tExit")
             choice = input("\nChoose: ")
+            # PLAY DUNGEON
             if choice == "1":
-                self.dungeon.begin_fight()
+                if self.player.hp < int(self.player.max_hp * 0.5):
+                    print("You need more hp!")
+                    continue
+                if self.dungeon.begin_fight():
+                    self.shop.restock_potions()
+                    if self.player.armor is None:
+                        self.shop.restock_armors()
+            # SHOP
             elif choice == "2":
-                print("--=Shop=--")
-                print(f"#-Heal potion-# \nPrice: {heal_potion.price_potion} coins \nAbility: The potion heal a player from 15 to 20 HP points")
-                while True:
-                    print("\n\n1\t-\tBuy the potion \n2\t-\tLeave to the menu")
-                    n_choice = input("\nChoose: ") 
-                    if n_choice == "1":
-                        if self.player.gold < heal_potion.price_potion:
-                            print(f"{self.player.nickname} doesn't have enough money for {heal_potion.potion_name}!")
-                        else:
-                            self.player.pay_items(Potion("Heal potion", 15))
-                            print("You bought one heal potion")
-                    elif n_choice == "2":
-                        break
+                self.shop.buy_items()
+            # SHOW INVENTORY
             elif choice == "3":
-                items_text = ", ".join(item.potion_name for item in self.player.inventory) or "Empty"
-                print(f"\nName of player: {self.player.nickname} \nHp of player: {self.player.hp} \nWeapon of player: {self.player.weapon.weapon_name} \nInventory: {items_text} \nGold: {self.player.gold}")
+                potion_text = ", ".join(item.name for item in self.player.inventory) or "Empty"
+                if self.player.armor is None:
+                    armor_text = "Empty"
+                else:
+                    armor_text = self.player.armor.name
+                print(f"\nName of player: {self.player.nickname} \nHp of player: {self.player.hp} \nWeapon of player: {self.player.weapon.name} \nInventory: {potion_text} \nGold: {self.player.gold} \nArmor: {armor_text}")
+                # EXIT FROM GAME
             elif choice == "4":
                 print("You left the game!")
                 break
             else:
                 print("Unknown choice")
-# Weapon
-sword = Weapon("Wooden sword", 15, 20, 15, 1.25)
-axe = Weapon("Axe", 20, 25, 10, 1.5)
-bat = Weapon("Wooden bat", 17, 22, 15, 1.25)
-# Hero
-hero_warrior = Warrior("Warrior", 100, 100, axe, "warrior")
-hero_tank = Tank("Tank", 120, 120, sword, "tank")
-# Heal
-heal_potion = Potion("Heal potion", 15)
-# Play
-def show_player_stats(nickname, hp, weapon, player_class):
-    print("\nName of the player: ", nickname)
-    print("Hp of the player: ", hp)
-    print("Weapon of the player: ", weapon)
-    print("Class of the player: ", player_class)
-def heros(hero1, hero2):
-    print("\n\t\t\t--=Heros=--")
-    print(f"\n1.\t-={hero1.nickname}=-")
-    show_player_stats(hero1.nickname, hero1.hp, hero1.weapon.weapon_name, hero1.player_class)
-    print(f"\n2.\t-={hero2.nickname}=-")
-    show_player_stats(hero2.nickname, hero2.hp, hero2.weapon.weapon_name, hero2.player_class)
-heros(hero_warrior, hero_tank)
-choose_player = [hero_warrior, hero_tank]
+# WEAPONS
+bat = Weapon("Wooden Bat", 17, 22, 15, 1.25, 0, "Ability: None")
+fists = Weapon("Fists", 3, 7, 5, 1.15, 0, "Ability: None")
+# HERO
+hero = Player("", 100, 100, fists, "Monster Hunter")
+# PLAYER NAME
+forbiddenNames = ["admin", "system", "bot", "player", "user", "error", "null", "boss", "monster", "demon", "king", "god", "game", "rpg", "quest", "level", "npc", "cheater"]
 while True:
-    choose_n = input("\nChoose your character: ")
-    if choose_n == "1":
-        choose_n = choose_player[0]
-        choose_n.nickname = input("Enter your nickname: ")
-        break
-    elif choose_n == "2":
-        choose_n = choose_player[1]
-        choose_n.nickname = input("Enter your nickname: ")
-        break
+    hero_name = input("Enter your nickname: ").strip()
+    if len(hero_name) < 3 or len(hero_name) > 12:
+        print("Error: Nickname is too short or too long")
+        continue
+    if not hero_name.isalnum():
+        print("Error: Only letters and numbers are allowed")
+        continue
+    if hero_name.lower() in forbiddenNames:
+        print("Error: This name is forbidden")
+        continue
     else:
-        print("Unknown choice")
-# Menu 
+        hero.nickname = hero_name
+        break
+# MENU  
 input("Press enter to start the game: ")  
-menu = Menu(choose_n)
+menu = Menu(hero)
 menu.run()
