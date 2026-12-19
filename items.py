@@ -1,0 +1,56 @@
+import random
+
+
+class Weapon:
+
+    def __init__(self, name, min_damage, max_damage, critical_damage, crit_multiplier, price, description):
+        self.name = name
+        self.min_damage = min_damage
+        self.max_damage = max_damage
+        self.critical_damage = critical_damage
+        self.crit_multiplier = crit_multiplier
+        self.price = price
+        self.description = description
+
+    def crit_damage(self, damage):
+        number = random.randint(1, 100)
+        is_crit = False
+        if number <= self.critical_damage:
+            damage *= self.crit_multiplier
+            is_crit = True
+        return int(damage), is_crit
+
+    
+class Armor:
+
+    def __init__(self, name, protection, durability, max_durability, price, description):
+        self.name = name
+        self.protection = protection
+        self.durability = durability
+        self.max_durability = max_durability
+        self.price = price
+        self.description = description
+
+    def defence(self, damage):
+        damage -= self.protection
+        if damage < 0:
+            damage = 0
+            print("Attack completely neutralized")
+        return (damage)
+    
+    def drbility(self):
+        self.durability -= min(random.randint(1, 2), self.durability)
+        if self.durability <= 0:
+            self.durability = 0
+            return False
+        else:
+            return True
+
+
+class Potion:
+    
+    def __init__(self, name, price, description):
+        self.name = name
+        self.price = price
+        self.description = description
+        self.heal_amount = random.randint(15, 20)
