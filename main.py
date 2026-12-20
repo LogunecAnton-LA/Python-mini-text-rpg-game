@@ -10,7 +10,7 @@ fists = Weapon("Fists", 9, 12, 5, 1.15, 0, "Ability: None")
 
 # HERO
 
-hero = Player("", 100, 100, fists, "Monster Hunter")
+hero = Player("", 100, 100, fists, "Hunter")
 
 def main():
     # PLAYER NAME
@@ -30,7 +30,6 @@ def main():
         else:
             hero.nickname = hero_name
             break
-
 
     # MENU 
 

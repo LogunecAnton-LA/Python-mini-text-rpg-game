@@ -83,20 +83,37 @@ class Shop:
 
     def restock_potions(self):
         self.potions = {
-                "Heal Potion": [Potion("Heal potion", 10, "\nAbility:\tThe potion heal a player from 15 to 20 HP points"), Potion("heal potion", 10, "\nAbility:\tThe potion heal a player from 15 to 20 HP points")],
+                "Heal Potion": [Potion("Heal potion", 10, "\nAbility: The potion heal a player from 15 to 20 HP points"), Potion("heal potion", 10, "\nAbility: The potion heal a player from 15 to 20 HP points")],
         } 
 
     def restock_armors(self):
         self.armors = {
-            "Iron Chestplate": [Armor("Iron chestplate", 5, 75, 75, 250, "\nAbility:\tThe armor reduces incoming damage by 5")],
+            "Iron Chestplate": [Armor("Iron chestplate", 5, 75, 75, 250, "\nAbility: The armor reduces incoming damage by 5")],
         }
 
     def restock_weapons(self):
         self.weapons = {
-            "Knife": [Weapon("Knife", 14, 18, 5, 1.05, 15, "\nAbility:\tNone")],
-            "Dagger": [Weapon("Dagger", 18, 22, 7, 1.10, 100, "\nAbility:\tNone")],
+            "Knife": [Weapon("Knife", 14, 18, 5, 1.05, 15, "\nAbility: None")],
+            "Dagger": [Weapon("Dagger", 18, 22, 7, 1.10, 100, "\nAbility: None")],
         }
 
+    def _choose_shelf(self, item_dict, item_typ):
+        names = list(item_dict.keys())
+        print("\n")
+        for idx, name in enumerate(names, start=1): 
+            print(f"{idx}\t-\t--={name}=--")
+        indetify = input(f"\nIndetify the {item_typ} (input number): ")
+        if indetify.isdigit():
+            choice = int(indetify)
+            if choice >= 1 and choice <= len(names):
+                key = names[choice - 1]
+                return item_dict[key]
+            else:
+                print("Unknown choice")
+        else:
+            print("Enter a number")
+        return None
+    
     def buy_items(self):
         while True:
             print("\n\t\t--=Shop=--")
@@ -108,93 +125,44 @@ class Shop:
             } 
             for number, name in shop_menu.items():
                 print(f"{number}\t-\t{name}")
-            potions_shelf = None
-            armors_shelf = None
-            weapons_shelf = None
+            shelf = None
             category = input("\nChoose a category: ")
             # POTION
             if category == "1":
-                names = list(self.potions.keys())
-                print("\n")
-                for idx, name in enumerate(names, start=1): 
-                    print(f"{idx}\t-\t--={name}=--")
-                indetify = input("\nIndetify the potion (input number): ")
-                if indetify == "1":
-                    potions_shelf = self.potions["Heal Potion"]
-                elif indetify == "2":
-                # NEW POTION
-                    print("Soon...")
-                    continue
-                else:
-                    print("Unknown choice")
-                    continue
-                category = potions_shelf
+                shelf = self._choose_shelf(self.potions, "potion")
             # ARMOR
             elif category == "2":
-                names = list(self.armors.keys())
-                print("\n")
-                for idx, name in enumerate(names, start=1): 
-                    print(f"{idx}\t-\t--={name}=--")
-                indetify = input("\nIndetify the armor (input number): ")
-                if indetify == "1":
-                    armors_shelf = self.armors["Iron Chestplate"]
-                elif indetify == "2":
-                # NEW ARMOR
-                    print("Soon...")
-                    continue
-                else:
-                    print("Unknown choice")
-                    continue
-                category = armors_shelf
+               shelf = self._choose_shelf(self.armors, "armor")
             # WEAPON
             elif category == "3":
-                names = list(self.weapons.keys())
-                print("\n")
-                for idx, name in enumerate(names, start=1): 
-                    print(f"{idx}\t-\t--={name}=--")
-                indetify = input("\nIndetify the weapon (input number): ")
-                if indetify == "1":
-                    weapons_shelf = self.weapons["Knife"]
-                elif indetify == "2":
-                    weapons_shelf = self.weapons["Dagger"]
-                elif indetify == "3":
-                # NEW WEAPON
-                    print("Soon...")
-                    continue
-                else:
-                    print("Unknown choice")
-                    continue
-                category = weapons_shelf
+                shelf = self._choose_shelf(self.weapons, "weapon")
             # LEAVE
             elif category == "4":
                 break
             else:
                 print("Unknown choice")
-                continue 
+                continue
+            if shelf is None:
+                continue
             # IF ITEM IN SHOP
-            if len(category) == 0:
+            if len(shelf) == 0:
                 print("Sold out!")
             else:
                 # BUY THE ITEM
-                if category == potions_shelf:
-                    print(f"\nName:\t\t{category[0].name}\nPrice:\t\t{category[0].price}{category[0].description}")
-                elif category == armors_shelf:
-                    print(f"\nName:\t\t{category[0].name}\nPrice:\t\t{category[0].price}\nDurabulity:\t{category[0].durability}/{category[0].max_durability}{category[0].description}")
-                elif category == weapons_shelf:
-                    print(f"\nName:\t\t{category[0].name}\nPrice:\t\t{category[0].price}\nMin. damage:\t{category[0].min_damage}\nMax. damage:\t{category[0].max_damage}\nCrit. damage:\t{category[0].critical_damage}%{category[0].description}")
+                print(shelf[0])
                 while True:
-                    print("\nItem count:\t",len(category))
+                    print("\nItem count:\t",len(shelf))
                     print(f"Your balance:\t{self.player.gold}")
                     print("\n1\t-\tBuy the item \n2\t-\tLeave to the shop")
                     choice = input("\nChoose: ")
                     if choice == "1":  
-                        if len(category) == 0:
+                        if len(shelf) == 0:
                             print("Sold out!")
                             break 
-                        elif self.player.gold < category[0].price:
-                            print(f"{self.player.nickname} doesn't have enough money for {category[0].name}!")
+                        elif self.player.gold < shelf[0].price:
+                            print(f"{self.player.nickname} doesn't have enough money for {shelf[0].name}!")
                         else:
-                            item = category.pop(0)
+                            item = shelf.pop(0)
                             self.player.buy_items(item)
                             print(f"You bought one {item.name}!")
                     elif choice == "2":
@@ -228,9 +196,11 @@ class Menu:
                     self.shop.restock_weapons()
                     if self.player.armor is None:
                         self.shop.restock_armors()
+
             # SHOP
             elif choice == "2":
                 self.shop.buy_items()
+
             # SHOW INVENTORY
             elif choice == "3":
                 potion_text = ", ".join(item.name for item in self.player.inventory) or "Empty"
@@ -238,7 +208,8 @@ class Menu:
                     armor_text = "Empty"
                 else:
                     armor_text = self.player.armor.name
-                print(f"\nName of player: {self.player.nickname} \nHp of player: {self.player.hp}/{self.player.max_hp} \nWeapon of player: {self.player.weapon.name} \nInventory: {potion_text} \nGold: {self.player.gold} \nArmor: {armor_text}")
+                print(f"\nName of player: {self.player.nickname}\nHp: {self.player.hp}/{self.player.max_hp}\nWeapon: {self.player.weapon.name}\nInventory: {potion_text}\nArmor: {armor_text}\nGold: {self.player.gold}\nClass: {self.player.player_class}")
+
             # Health
             elif choice == "4":
                 if self.player.hp < int(self.player.max_hp * 0.5):
@@ -250,6 +221,7 @@ class Menu:
                 else:
                     print("You have already enough hp!")
                     continue
+
             # EXIT FROM GAME
             elif choice == "5":
                 print("You left the game!")

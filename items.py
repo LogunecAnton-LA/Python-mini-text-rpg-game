@@ -12,6 +12,9 @@ class Weapon:
         self.price = price
         self.description = description
 
+    def __str__(self):
+        return f"\nWeapon:\t{self.name}\nMin. damage:\t{self.min_damage}\nMax. damage:\t{self.max_damage}\nCrit. chance:\t{self.critical_damage}%{self.description}"
+
     def crit_damage(self, damage):
         number = random.randint(1, 100)
         is_crit = False
@@ -30,6 +33,9 @@ class Armor:
         self.max_durability = max_durability
         self.price = price
         self.description = description
+        
+    def __str__(self):
+        return f"\nArmor:\t\t{self.name}\nPrice:\t\t{self.price}\nDurabulity:\t{self.durability}/{self.max_durability}{self.description}"
 
     def defence(self, damage):
         damage -= self.protection
@@ -54,3 +60,6 @@ class Potion:
         self.price = price
         self.description = description
         self.heal_amount = random.randint(15, 20)
+
+    def __str__(self):
+        return f"\nPotion:\t{self.name}\nPrice:\t{self.price}{self.description}"
