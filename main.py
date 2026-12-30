@@ -10,7 +10,7 @@ fists = Weapon("Fists", 9, 12, 5, 1.15, 0, "Ability: None")
 
 # HERO
 
-hero = Player("", 100, 100, fists, "Hunter")
+hero = Player("", 100, 100, fists)
 
 def main():
     # PLAYER NAME

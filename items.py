@@ -13,7 +13,7 @@ class Weapon:
         self.description = description
 
     def __str__(self):
-        return f"\nWeapon:\t{self.name}\nMin. damage:\t{self.min_damage}\nMax. damage:\t{self.max_damage}\nCrit. chance:\t{self.critical_damage}%{self.description}"
+        return f"\nWeapon:\t{self.name}\nPrice:\t{self.price}\nMin. damage:\t{self.min_damage}\nMax. damage:\t{self.max_damage}\nCrit. chance:\t{self.critical_damage}%{self.description}"
 
     def crit_damage(self, damage):
         number = random.randint(1, 100)
@@ -35,7 +35,7 @@ class Armor:
         self.description = description
         
     def __str__(self):
-        return f"\nArmor:\t\t{self.name}\nPrice:\t\t{self.price}\nDurabulity:\t{self.durability}/{self.max_durability}{self.description}"
+        return f"\nArmor:\t\t{self.name}\nPrice:\t\t{self.price}\nDurability:\t{self.durability}/{self.max_durability}{self.description}"
 
     def defence(self, damage):
         damage -= self.protection
@@ -44,7 +44,7 @@ class Armor:
             print("Attack completely neutralized")
         return (damage)
     
-    def drbility(self):
+    def durability_check(self):
         self.durability -= min(random.randint(1, 2), self.durability)
         if self.durability <= 0:
             self.durability = 0
